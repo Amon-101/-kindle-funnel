@@ -315,7 +315,7 @@ if (require.main === module) {
   const app = createApp();
   const { funnel } = app.locals;
   setInterval(() => funnel.processQueue().catch((e) => console.error('[queue]', e)), 60000).unref();
-  funnel.processQueue().catch(() => {});
+  mailer.verify().then(() => funnel.processQueue()).catch(() => {});
   app.listen(config.port, () => {
     console.log(`Funnel app: ${config.baseUrl}/lp`);
     console.log(`Admin:      ${config.baseUrl}/admin (user: ${config.admin.user})`);

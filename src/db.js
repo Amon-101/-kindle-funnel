@@ -40,7 +40,7 @@ function open(dbPath = config.dbPath) {
     );
     CREATE TABLE IF NOT EXISTS outbox (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
-      lead_id INTEGER, to_addr TEXT, subject TEXT, body TEXT,
+      lead_id INTEGER, to_addr TEXT, subject TEXT, body TEXT, status TEXT,
       created_at TEXT DEFAULT (datetime('now'))
     );
     CREATE TABLE IF NOT EXISTS members (
@@ -64,6 +64,10 @@ function open(dbPath = config.dbPath) {
       PRIMARY KEY(member_id, lesson_id)
     );
   `);
+  // 既存DBへの列追加（初回のみ成功し、以降は無視）
+  try {
+    db.exec('ALTER TABLE outbox ADD COLUMN status TEXT');
+  } catch {}
   return db;
 }
 

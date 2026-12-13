@@ -242,6 +242,9 @@ function message(title, text, link = '') {
 // 管理画面
 const pct = (v) => (v == null ? '—' : `${(v * 100).toFixed(1)}%`);
 
+const mailStatus = (s) =>
+  s === 'sent' ? '<span class="tag ok">送信済</span>' : s === 'dev' ? '<span class="tag">記録のみ</span>' : s && s.startsWith('error') ? '<span class="tag err">失敗</span>' : '<span class="tag">送信中</span>';
+
 function admin({ stats, sources, leads, outbox, queue, sub, status }) {
   const max = Math.max(1, ...stats.map((s) => s.count));
   return layout({
@@ -275,8 +278,8 @@ ${leads
 <table><thead><tr><th>#</th><th>件名</th><th class="num">配信日</th><th class="num">送信済</th><th class="num">待機中</th></tr></thead><tbody>
 ${config.sequence.map((m, i) => { const r = queue[i] || { sent: 0, pending: 0 }; return `<tr><td>${i + 1}</td><td>${esc(m.subject)}</td><td class="num">${m.day}日目</td><td class="num">${r.sent}</td><td class="num">${r.pending}</td></tr>`; }).join('')}
 </tbody></table></section>
-<section class="card"><h2>送信メール（最新20件）</h2>
-${outbox.map((m) => `<details><summary>${esc(m.created_at)} → ${esc(m.to_addr)}：${esc(m.subject)}</summary><pre>${esc(m.body)}</pre></details>`).join('') || '<p class="muted">まだありません</p>'}
+<section class="card"><h2>送信メール（最新20件）</h2><p class="muted">時刻はUTC（日本時間 −9時間）。行をクリックすると本文とエラー内容を表示します。</p>
+${outbox.map((m) => `<details><summary>${mailStatus(m.status)} ${esc(m.created_at)} → ${esc(m.to_addr)}：${esc(m.subject)}</summary>${m.status && m.status.startsWith('error') ? `<p class="error">${esc(m.status)}</p>` : ''}<pre>${esc(m.body)}</pre></details>`).join('') || '<p class="muted">まだありません</p>'}
 </section>
 <section class="card"><h2>計測用リンク</h2><p class="muted">Kindle本の巻末に載せるURLの形式です。sub に本ごとのIDを入れると、流入元別に集計できます。</p>
 <pre>${esc(config.baseUrl)}/lp?flow=down&amp;sub=本のID</pre></section>`,
