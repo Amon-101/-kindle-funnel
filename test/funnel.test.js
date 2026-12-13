@@ -1,0 +1,125 @@
+// 導線全体（巻末LP → LINE → 特典 → メール → 講座 → 会員サイト）のE2Eテスト
+process.env.SEQUENCE_UNIT_MINUTES = '1';
+process.env.LINE_CHANNEL_SECRET = '';
+const test = require('node:test');
+const assert = require('node:assert');
+const { open } = require('../src/db');
+const { createApp } = require('../src/server');
+
+test('funnel end to end', async () => {
+  const db = open(':memory:');
+  const app = createApp(db);
+  const server = app.listen(0);
+  const base = `http://127.0.0.1:${server.address().port}`;
+  let cookies = {};
+  const jar = (res) => {
+    for (const c of res.headers.getSetCookie()) {
+      const [kv] = c.split(';');
+      const i = kv.indexOf('=');
+      cookies[kv.slice(0, i)] = kv.slice(i + 1);
+    }
+  };
+  const req = async (path, opts = {}) => {
+    const res = await fetch(base + path, {
+      redirect: 'manual',
+      ...opts,
+      headers: { cookie: Object.entries(cookies).map(([k, v]) => `${k}=${v}`).join('; '), ...(opts.headers || {}) },
+    });
+    jar(res);
+    return res;
+  };
+  const form = (o) => ({ method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams(o).toString() });
+
+  try {
+    // ① 巻末リンクからLPへ
+    let res = await req('/?flow=down&sub=B0TEST&sig=x&lref=y');
+    assert.equal(res.status, 302);
+    res = await req(res.headers.get('location'));
+    const lpHtml = await res.text();
+    assert.match(lpHtml, /LINEで特典を受け取る/);
+    const code = lpHtml.match(/class="code">([A-Z0-9]{6})</)[1];
+
+    // ② LINEへ（デモ）
+    res = await req('/go/line');
+    assert.equal(res.headers.get('location'), '/demo/line');
+    const ev = (body) => req('/demo/line/event', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }).then((r) => r.json());
+    let out = await ev({ type: 'follow', displayName: '山田', source: { userId: 'Udemotest1' } });
+    assert.match(out.messages[0].text, /友だち追加ありがとうございます/);
+    const firstBonusPath = new URL(out.messages[0].text.match(/https?:\/\/\S+/)[0]).pathname;
+    out = await ev({ type: 'message', source: { userId: 'Udemotest1' }, message: { type: 'text', text: code } });
+    assert.match(out.messages[0].text, /合言葉を確認しました/);
+    const bonusPath = new URL(out.messages[0].text.match(/https?:\/\/\S+/)[0]).pathname;
+
+    // LP由来のリードに統合されていること
+    const leads = db.prepare('SELECT * FROM leads WHERE merged_into IS NULL').all();
+    assert.equal(leads.length, 1);
+    assert.equal(leads[0].sub, 'B0TEST');
+    assert.equal(leads[0].line_user_id, 'Udemotest1');
+    assert.equal(leads[0].line_name, '山田');
+
+    // 友だち追加時に送ったURLも、統合後のリードの特典ページとして開ける
+    res = await req(firstBonusPath);
+    assert.equal(res.status, 200);
+    assert.ok((await res.text()).includes(`/b/${leads[0].token}/subscribe`));
+
+    // ③ 特典ページ → ④ メール登録
+    res = await req(bonusPath);
+    assert.match(await res.text(), /特典をお受け取りください/);
+    res = await req(`${bonusPath}/subscribe`, form({ name: '', email: 'bad' }));
+    assert.equal(res.status, 400);
+    res = await req(`${bonusPath}/subscribe`, form({ name: '山田太郎', email: 'Taro@Example.com' }));
+    assert.equal(res.status, 303);
+    let mails = db.prepare('SELECT * FROM outbox ORDER BY id').all();
+    assert.equal(mails.length, 1);
+    assert.equal(mails[0].to_addr, 'taro@example.com');
+    assert.match(mails[0].body, /山田太郎 様/);
+
+    // ステップメールが時間経過で送られる
+    db.exec("UPDATE email_queue SET send_at = datetime('now', '-1 minute')");
+    await app.locals.funnel.processQueue();
+    mails = db.prepare('SELECT * FROM outbox ORDER BY id').all();
+    assert.equal(mails.length, 5);
+    const coursePath = new URL(mails[2].body.match(/https?:\/\/\S+\/course\/\S+/)[0]).pathname;
+
+    // ⑤ 講座案内 → 申込
+    res = await req(coursePath);
+    assert.match(await res.text(), /講座に申し込む/);
+    res = await req(`${coursePath}/apply`, form({ name: '山田太郎', email: 'taro@example.com', agree: '1' }));
+    assert.match(await res.text(), /お申し込みありがとうございます/);
+
+    // ⑥ 会員サイト（メールのマジックリンクでログイン）
+    res = await req('/members');
+    assert.equal(res.headers.get('location'), '/members/login');
+    const loginMail = db.prepare("SELECT * FROM outbox WHERE subject LIKE '%会員サイト%'").get();
+    const authPath = new URL(loginMail.body.match(/https?:\/\/\S+\/members\/auth\/\S+/)[0]).pathname;
+    res = await req(authPath);
+    assert.equal(res.headers.get('location'), '/members');
+    res = await req('/members');
+    assert.match(await res.text(), /ようこそ、山田太郎 様/);
+    res = await req('/members/lessons/l1/done', { method: 'POST' });
+    res = await req('/members');
+    assert.match(await res.text(), /進捗 1 \/ 7/);
+    // マジックリンクは使い捨て
+    cookies = {};
+    res = await req(authPath);
+    assert.equal(res.status, 400);
+
+    // 管理画面
+    res = await req('/admin');
+    assert.equal(res.status, 401);
+    const auth = { authorization: 'Basic ' + Buffer.from('admin:admin').toString('base64') };
+    res = await req('/admin', { headers: auth });
+    const admin = await res.text();
+    for (const label of ['① 巻末LP訪問', '④ メール登録', '⑥ 会員サイトログイン']) assert.ok(admin.includes(label));
+    const stats = app.locals.funnel.stats();
+    assert.deepEqual(stats.map((s) => s.count), [1, 1, 1, 1, 1, 1, 1, 1]);
+    res = await req('/admin/leads.csv', { headers: auth });
+    assert.match(await res.text(), /B0TEST/);
+
+    // 配信停止
+    res = await req(`/unsubscribe/${leads[0].token}`, { method: 'POST' });
+    assert.equal(db.prepare('SELECT unsubscribed FROM leads').get().unsubscribed, 1);
+  } finally {
+    server.close();
+  }
+});

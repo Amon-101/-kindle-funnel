@@ -1,0 +1,19 @@
+{
+  "name": "kindle-funnel",
+  "version": "1.0.0",
+  "description": "Kindle本の巻末 → LINE → 特典 → メール → 講座のご案内 → 会員サイト の集客導線アプリ",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node --env-file-if-exists=.env --disable-warning=ExperimentalWarning src/server.js",
+    "dev": "node --env-file-if-exists=.env --disable-warning=ExperimentalWarning --watch src/server.js",
+    "test": "node --disable-warning=ExperimentalWarning --test test/*.test.js"
+  },
+  "license": "ISC",
+  "dependencies": {
+    "express": "^4.22.3",
+    "nodemailer": "^10.6.6"
+  },
+  "engines": {
+    "node": ">=22.5"
+  }
+}
