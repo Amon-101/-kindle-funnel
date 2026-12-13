@@ -338,7 +338,7 @@ const pct = (v) => (v == null ? '—' : `${(v * 100).toFixed(1)}%`);
 const mailStatus = (s) =>
   s === 'sent' ? '<span class="tag ok">送信済</span>' : s === 'dev' ? '<span class="tag">記録のみ</span>' : s && s.startsWith('error') ? '<span class="tag err">失敗</span>' : '<span class="tag">送信中</span>';
 
-function admin({ stats, sources, leads, outbox, queue, sub, status, test = {}, invites = [], inviteNew = false }) {
+function admin({ stats, sources, leads, outbox, queue, sub, status, test = {}, invites = [], inviteNew = false, memberResult = '', members = [] }) {
   const max = Math.max(1, ...stats.map((s) => s.count));
   return layout({
     title: '管理画面',
@@ -384,7 +384,17 @@ ${test.result === 'error' ? '<p class="error" role="alert">送信に失敗しま
     .join('')}</select></label>
   <button class="btn small">テスト送信</button>
 </form></section>
-<section class="card" id="invites"><h2>受講登録リンク（ココナラなど外部決済の購入者向け）</h2>
+<section class="card" id="members"><h2>会員登録（ペライチ・銀行振込など、購入者のメールアドレスがわかる場合）</h2>
+<p class="muted">決済サービスから届いた購入通知のお名前とメールアドレスを入力すると、会員登録してログイン用リンクをメールで送ります。登録済みのアドレスを入力した場合は、ログイン用リンクを送り直します。</p>
+${memberResult === 'ok' ? '<p class="ok-text" role="status">会員登録し、ログイン用リンクを送りました。</p>' : ''}
+${memberResult === 'resent' ? '<p class="ok-text" role="status">登録済みの会員です。ログイン用リンクを送り直しました。</p>' : ''}
+${memberResult === 'bad' ? '<p class="error" role="alert">メールアドレスを正しく入力してください。</p>' : ''}
+${memberResult === 'error' ? '<p class="error" role="alert">メールの送信に失敗しました。「送信メール」で原因を確認してください。</p>' : ''}
+<form method="post" action="/admin/members" class="row invite-form"><label class="grow">お名前<input name="name" maxlength="60"></label><label class="grow">メールアドレス<input name="email" type="email" required></label><button class="btn small">会員登録してメール送信</button></form>
+<div class="scroll"><table><thead><tr><th>ID</th><th>登録日時(UTC)</th><th>お名前</th><th>メールアドレス</th></tr></thead><tbody>
+${members.map((m) => `<tr><td>${m.id}</td><td>${esc(m.created_at)}</td><td>${esc(m.name || '')}</td><td>${esc(m.email)}</td></tr>`).join('') || '<tr><td colspan="4" class="muted">まだいません</td></tr>'}
+</tbody></table></div></section>
+<section class="card" id="invites"><h2>受講登録リンク（ココナラなど、購入者のメールアドレスがわからない場合）</h2>
 <p class="muted">購入を確認したら、ここでリンクを発行し、ココナラの納品メッセージなどで購入者に送ってください。リンクは1回だけ使えます。購入者がお名前とメールアドレスを入力すると会員登録され、ログイン用リンクがメールで届きます。</p>
 <form method="post" action="/admin/invites" class="row invite-form"><label class="grow">メモ（購入者名・取引番号など）<input name="note" maxlength="120" placeholder="例：ココナラ 〇〇様 2026/12/20"></label><button class="btn small">リンクを発行</button></form>
 ${inviteNew ? '<p class="ok-text" role="status">リンクを発行しました。下の一覧の一番上のURLをコピーして送ってください。</p>' : ''}

@@ -305,6 +305,8 @@ function createApp(db = open()) {
           .prepare('SELECT i.*, m.email, m.name FROM invites i LEFT JOIN members m ON m.id = i.member_id ORDER BY i.created_at DESC, i.rowid DESC LIMIT 20')
           .all(),
         inviteNew: req.query.invite === 'new',
+        memberResult: String(req.query.member || ''),
+        members: db.prepare('SELECT * FROM members ORDER BY id DESC LIMIT 20').all(),
         status: { line: line.isLive(), mail: mailer.isLive() },
       })
     );
@@ -325,6 +327,20 @@ function createApp(db = open()) {
     const origin = req.get('origin');
     if (origin && new URL(origin).host !== req.get('host')) return res.status(403).send('Forbidden');
     next();
+  });
+  // 購入者のメールアドレスがわかる決済（ペライチ、銀行振込など）向け：管理画面から直接会員登録
+  app.post('/admin/members', adminAuth, async (req, res) => {
+    const email = String(req.body.email || '').trim().toLowerCase();
+    const name = String(req.body.name || '').trim().slice(0, 60);
+    if (!isEmail(email)) return res.redirect(303, '/admin?member=bad#members');
+    const exists = db.prepare('SELECT 1 FROM members WHERE email = ? AND active = 1').get(email);
+    const lead = db.prepare('SELECT * FROM leads WHERE email = ? AND merged_into IS NULL ORDER BY id DESC LIMIT 1').get(email) || null;
+    try {
+      await funnel.enroll({ lead, email, name: name || (lead && (lead.name || lead.line_name)) || null });
+      res.redirect(303, `/admin?member=${exists ? 'resent' : 'ok'}#members`);
+    } catch {
+      res.redirect(303, '/admin?member=error#members');
+    }
   });
   app.post('/admin/invites', adminAuth, (req, res) => {
     funnel.createInvite(String(req.body.note || '').trim());

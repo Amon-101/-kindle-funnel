@@ -205,3 +205,28 @@ test('invite link enrolls an external buyer once', async () => {
     server.close();
   }
 });
+
+test('admin can enroll a buyer directly by email', async () => {
+  const db = open(':memory:');
+  const server = createApp(db).listen(0);
+  const base = `http://127.0.0.1:${server.address().port}`;
+  const post = (o) =>
+    fetch(base + '/admin/members', {
+      method: 'POST',
+      redirect: 'manual',
+      headers: { authorization: 'Basic ' + Buffer.from('admin:admin').toString('base64'), 'content-type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams(o).toString(),
+    });
+  try {
+    let res = await post({ name: '購入者', email: 'Pay@Example.com' });
+    assert.match(res.headers.get('location'), /member=ok/);
+    assert.equal(db.prepare('SELECT email FROM members').get().email, 'pay@example.com');
+    res = await post({ email: 'pay@example.com' });
+    assert.match(res.headers.get('location'), /member=resent/);
+    assert.equal(db.prepare("SELECT COUNT(*) AS n FROM outbox WHERE body LIKE '%/members/auth/%'").get().n, 2);
+    res = await post({ email: 'nope' });
+    assert.match(res.headers.get('location'), /member=bad/);
+  } finally {
+    server.close();
+  }
+});
