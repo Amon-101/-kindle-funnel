@@ -123,3 +123,37 @@ test('funnel end to end', async () => {
     server.close();
   }
 });
+
+test('admin test mail sends rendered step emails without touching the queue', async () => {
+  const db = open(':memory:');
+  const app = createApp(db);
+  const server = app.listen(0);
+  const base = `http://127.0.0.1:${server.address().port}`;
+  const auth = 'Basic ' + Buffer.from('admin:admin').toString('base64');
+  const post = (body, headers = {}) =>
+    fetch(base + '/admin/test-mail', {
+      method: 'POST',
+      redirect: 'manual',
+      headers: { authorization: auth, 'content-type': 'application/x-www-form-urlencoded', ...headers },
+      body: new URLSearchParams(body).toString(),
+    });
+  try {
+    let res = await post({ to: 'me+t@example.com', step: 'all', name: '確認' });
+    assert.equal(res.status, 303);
+    assert.match(res.headers.get('location'), /test=ok&n=5/);
+    const mails = db.prepare('SELECT * FROM outbox').all();
+    assert.equal(mails.length, 5);
+    assert.ok(mails.every((m) => m.subject.startsWith('[テスト]') && m.body.includes('確認 様')));
+    assert.equal(db.prepare('SELECT COUNT(*) AS n FROM email_queue').get().n, 0);
+    res = await post({ to: 'me@example.com', step: '2' });
+    assert.match(res.headers.get('location'), /n=1/);
+    res = await post({ to: 'bad', step: '0' });
+    assert.match(res.headers.get('location'), /test=bad/);
+    res = await post({ to: 'me@example.com', step: '0' }, { origin: 'https://evil.example' });
+    assert.equal(res.status, 403);
+    res = await fetch(base + '/admin?test=ok&n=5', { headers: { authorization: auth } });
+    assert.match(await res.text(), /5通のテストメールを送りました/);
+  } finally {
+    server.close();
+  }
+});

@@ -245,7 +245,7 @@ const pct = (v) => (v == null ? '—' : `${(v * 100).toFixed(1)}%`);
 const mailStatus = (s) =>
   s === 'sent' ? '<span class="tag ok">送信済</span>' : s === 'dev' ? '<span class="tag">記録のみ</span>' : s && s.startsWith('error') ? '<span class="tag err">失敗</span>' : '<span class="tag">送信中</span>';
 
-function admin({ stats, sources, leads, outbox, queue, sub, status }) {
+function admin({ stats, sources, leads, outbox, queue, sub, status, test = {} }) {
   const max = Math.max(1, ...stats.map((s) => s.count));
   return layout({
     title: '管理画面',
@@ -277,7 +277,20 @@ ${leads
 <section class="card"><h2>ステップメール予約</h2>
 <table><thead><tr><th>#</th><th>件名</th><th class="num">配信日</th><th class="num">送信済</th><th class="num">待機中</th></tr></thead><tbody>
 ${config.sequence.map((m, i) => { const r = queue[i] || { sent: 0, pending: 0 }; return `<tr><td>${i + 1}</td><td>${esc(m.subject)}</td><td class="num">${m.day}日目</td><td class="num">${r.sent}</td><td class="num">${r.pending}</td></tr>`; }).join('')}
-</tbody></table></section>
+</tbody></table>
+<h3 id="test-mail">テスト送信</h3>
+<p class="muted">ステップメールを指定のアドレスに今すぐ送ります。読者の予約や集計には影響しません。件名の先頭に［テスト］が付きます。</p>
+${test.result === 'ok' ? `<p class="ok-text" role="status">${test.n}通のテストメールを送りました（結果は下の「送信メール」で確認できます）。</p>` : ''}
+${test.result === 'bad' ? '<p class="error" role="alert">メールアドレスを正しく入力してください。</p>' : ''}
+${test.result === 'error' ? '<p class="error" role="alert">送信に失敗しました。下の「送信メール」で「失敗」の行を開くと原因が表示されます。</p>' : ''}
+<form method="post" action="/admin/test-mail" class="form test-mail">
+  <label>送信先<input name="to" type="email" required placeholder="you+test@gmail.com"></label>
+  <label>宛名<input name="name" maxlength="60" placeholder="テスト"></label>
+  <label>送る内容<select name="step"><option value="all">全${config.sequence.length}通をまとめて</option>${config.sequence
+    .map((m, i) => `<option value="${i}">${i + 1}通目（${m.day}日目）${esc(m.subject)}</option>`)
+    .join('')}</select></label>
+  <button class="btn small">テスト送信</button>
+</form></section>
 <section class="card"><h2>送信メール（最新20件）</h2><p class="muted">時刻はUTC（日本時間 −9時間）。行をクリックすると本文とエラー内容を表示します。</p>
 ${outbox.map((m) => `<details><summary>${mailStatus(m.status)} ${esc(m.created_at)} → ${esc(m.to_addr)}：${esc(m.subject)}</summary>${m.status && m.status.startsWith('error') ? `<p class="error">${esc(m.status)}</p>` : ''}<pre>${esc(m.body)}</pre></details>`).join('') || '<p class="muted">まだありません</p>'}
 </section>

@@ -103,3 +103,8 @@ code { background: #f0ece4; padding: 0 4px; border-radius: 4px; }
 .tag { display: inline-block; font-size: 12px; padding: 0 8px; border-radius: 6px; background: #ebe7df; color: var(--muted); }
 .tag.ok { background: #e3f4ea; color: var(--ok); }
 .tag.err { background: #fdecea; color: var(--err); }
+.test-mail { display: grid; grid-template-columns: 2fr 1fr 2fr auto; gap: 12px; align-items: end; }
+.test-mail label { margin: 0; }
+.test-mail .btn { margin: 0 0 4px; }
+select { font: inherit; padding: 10px; border: 1px solid #cfc9bd; border-radius: 8px; background: #fff; width: 100%; }
+@media (max-width: 720px) { .test-mail { grid-template-columns: 1fr; } }

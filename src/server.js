@@ -273,6 +273,7 @@ function createApp(db = open()) {
         outbox: db.prepare('SELECT * FROM outbox ORDER BY id DESC LIMIT 20').all(),
         queue,
         sub,
+        test: { result: String(req.query.test || ''), n: Number(req.query.n) || 0 },
         status: { line: line.isLive(), mail: mailer.isLive() },
       })
     );
@@ -287,6 +288,25 @@ function createApp(db = open()) {
     };
     const csv = '﻿' + [cols.join(','), ...rows.map((r) => cols.map((c) => cell(r[c])).join(','))].join('\r\n');
     res.type('text/csv; charset=utf-8').attachment('leads.csv').send(csv);
+  });
+  // 管理画面のPOSTは同じサイトからのみ受け付ける（CSRF対策）
+  app.post('/admin/*', (req, res, next) => {
+    const origin = req.get('origin');
+    if (origin && new URL(origin).host !== req.get('host')) return res.status(403).send('Forbidden');
+    next();
+  });
+  app.post('/admin/test-mail', adminAuth, async (req, res) => {
+    const to = String(req.body.to || '').trim();
+    if (!isEmail(to)) return res.redirect(303, '/admin?test=bad#test-mail');
+    const all = config.sequence.map((_, i) => i);
+    const steps = req.body.step === 'all' ? all : all.filter((i) => String(i) === req.body.step);
+    if (!steps.length) return res.redirect(303, '/admin?test=bad#test-mail');
+    try {
+      const n = await funnel.sendTest(to, steps, String(req.body.name || '').trim().slice(0, 60));
+      res.redirect(303, `/admin?test=ok&n=${n}#test-mail`);
+    } catch {
+      res.redirect(303, '/admin?test=error#test-mail');
+    }
   });
   app.post('/admin/leads/:id/enroll', adminAuth, async (req, res) => {
     const lead = funnel.leadById(Number(req.params.id));

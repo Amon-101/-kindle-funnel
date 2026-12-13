@@ -115,6 +115,25 @@ function createFunnel(db) {
     return tpl.replace(/\{\{(\w+)\}\}/g, (m, k) => (k in vars ? vars[k] : m));
   }
 
+  const compose = (tpl, lead) => ({
+    subject: render(tpl.subject, lead),
+    body: `${render(tpl.body, lead)}\n\n――――――\n${config.brand.name}\n配信停止: ${urls.unsubscribe(lead)}`,
+  });
+
+  // 管理画面からのテスト送信（予約や集計には影響しない）
+  // リンクは最新のリードのものを使い、実際に開いて確認できるようにする
+  async function sendTest(to, steps, name) {
+    const sample =
+      db.prepare('SELECT * FROM leads WHERE merged_into IS NULL ORDER BY id DESC LIMIT 1').get() ||
+      { token: 'sample', name: null, line_name: null };
+    const lead = { ...sample, name: name || 'テスト' };
+    for (const i of steps) {
+      const { subject, body } = compose(config.sequence[i], lead);
+      await sendMail(db, { to, subject: `[テスト] ${subject}`, body });
+    }
+    return steps.length;
+  }
+
   // ④ メール登録 → ステップメールを予約
   async function subscribe(lead, { email, name }) {
     const existing = db.prepare('SELECT * FROM leads WHERE email = ? AND id != ? AND merged_into IS NULL').get(email, lead.id);
@@ -152,9 +171,8 @@ function createFunnel(db) {
           mark.run(tpl ? 'skipped' : 'missing template', row.qid);
           continue;
         }
-        const body = `${render(tpl.body, lead)}\n\n――――――\n${config.brand.name}\n配信停止: ${urls.unsubscribe(lead)}`;
         try {
-          await sendMail(db, { leadId: lead.id, to: lead.email, subject: render(tpl.subject, lead), body });
+          await sendMail(db, { leadId: lead.id, to: lead.email, ...compose(tpl, lead) });
           mark.run(null, row.qid);
           sent++;
         } catch (e) {
@@ -253,6 +271,7 @@ ${link}
     lineLinkRef,
     subscribe,
     processQueue,
+    sendTest,
     unsubscribe,
     enroll,
     sendLoginLink,
