@@ -98,7 +98,7 @@ test('funnel end to end', async () => {
     assert.match(await res.text(), /ようこそ、山田太郎 様/);
     res = await req('/members/lessons/l1/done', { method: 'POST' });
     res = await req('/members');
-    assert.match(await res.text(), /進捗 1 \/ 7/);
+    assert.ok((await res.text()).includes(`進捗 1 / ${require("../src/config").lessons.length}`));
     // マジックリンクは使い捨て
     cookies = {};
     res = await req(authPath);

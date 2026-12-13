@@ -3,6 +3,25 @@ const { esc } = require('./util');
 
 const STEPS = ['Kindle本の巻末', 'LINE', '特典', 'メール', '講座のご案内', '会員サイト'];
 
+// 設定文の装飾：**…** を赤字、改行を <br> に（先にエスケープするので安全）
+const rich = (s) => esc(s).replace(/\*\*(.+?)\*\*/g, '<em>$1</em>').replace(/\n/g, '<br>');
+
+// 導線図のアイコン（線画）
+const ICONS = [
+  '<path d="M5 4.5A1.5 1.5 0 0 1 6.5 3H19v15H6.5A1.5 1.5 0 0 0 5 19.5z"/><path d="M5 19.5A1.5 1.5 0 0 0 6.5 21H19v-3"/><path d="M9 7.5h6"/>',
+  '<path d="M4 5h16v11H10l-4.5 3.5V16H4z"/><path d="M8 9.5h8M8 12.5h5"/>',
+  '<rect x="3.5" y="9" width="17" height="4"/><path d="M5.5 13v8h13v-8M12 9v12"/><path d="M12 9C10 5 6.5 5 6.5 7.2 6.5 9 12 9 12 9zm0 0c2-4 5.5-4 5.5-1.8C17.5 9 12 9 12 9z"/>',
+  '<rect x="3" y="5.5" width="18" height="13"/><path d="m3.5 6.5 8.5 6.5 8.5-6.5"/>',
+  '<rect x="3" y="4" width="18" height="12"/><path d="M7 8.5h6M7 11.5h10M9 20l3-4 3 4"/>',
+  '<rect x="5" y="10.5" width="14" height="10"/><path d="M8 10.5V7a4 4 0 0 1 8 0v3.5M12 14.5v2.5"/>',
+];
+function flow(active = -1) {
+  return `<ol class="flow" aria-label="読者が進む6つのステップ">${STEPS.map(
+    (s, i) => `<li${i === active ? ' class="on" aria-current="step"' : ''}><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[i]}</svg></span><span class="t">${esc(s)}</span></li>`
+  ).join('')}</ol>`;
+}
+const rule = '<div class="rule" aria-hidden="true"></div>';
+
 function steps(active) {
   if (active == null) return '';
   return `<ol class="steps" aria-label="ご案内の流れ">${STEPS.map(
@@ -39,21 +58,25 @@ function lp(lead) {
     title: '読者限定特典',
     step: 0,
     body: `
-<section class="hero">
-  <p class="eyebrow">『${esc(config.brand.bookTitle)}』読者の方へ</p>
-  <h1>${config.lp.headline}</h1>
+<section class="s-hero">
+  <span class="label">読者限定</span>
+  <p class="eyebrow">『${esc(config.brand.bookTitle)}』をお読みいただいた方へ</p>
+  <h1 class="display">${rich(config.lp.headline)}</h1>
+  ${rule}
   <p class="lead">${esc(config.lp.lead)}</p>
 </section>
-<section class="card">
-  <h2>受け取れる特典</h2>
-  <ul class="bonus-list">${config.bonuses.map((b) => `<li><strong>${esc(b.title)}</strong><span>${esc(b.desc)}</span></li>`).join('')}</ul>
+<section class="s-block">
+  <h2 class="display-2">受け取れる<em>特典</em></h2>
+  ${rule}
+  <ol class="numbered">${config.bonuses.map((b) => `<li><strong>${esc(b.title)}</strong><span>${esc(b.desc)}</span></li>`).join('')}</ol>
 </section>
 <section class="card cta">
-  <h2>受け取り方（かんたん2ステップ）</h2>
+  <h2 class="display-2">受け取り方は<em>2ステップ</em></h2>
   <ol class="howto">
-    <li>下のボタンからLINEで友だち追加</li>
-    <li>トークで合言葉 <b class="code">${esc(lead.ref_code)}</b> を送信</li>
+    <li>下のボタンから、LINEで友だち追加</li>
+    <li>トークで、次の合言葉を送信</li>
   </ol>
+  <p class="callout passphrase">合言葉<b class="code">${esc(lead.ref_code)}</b></p>
   <a class="btn line" href="/go/line">${esc(config.lp.ctaLabel)}</a>
   ${send ? `<a class="btn ghost" href="${esc(send)}">合言葉をLINEで送る</a>` : ''}
   <p class="note">友だち追加後に届くメッセージのリンクからも受け取れます。</p>
@@ -143,28 +166,71 @@ function subscribed(lead) {
 function course(lead, { error = '', values = {} } = {}) {
   const c = config.course;
   const payment = config.coursePaymentUrl;
+  const chapters = [];
+  for (const l of config.lessons) {
+    const last = chapters[chapters.length - 1];
+    if (last && last.name === l.chapter) last.items.push(l);
+    else chapters.push({ name: l.chapter, items: [l] });
+  }
   return layout({
     title: c.title,
     step: 4,
     body: `
-<section class="hero">
-  <p class="eyebrow">講座のご案内</p>
-  <h1>${esc(c.title)}</h1>
-  <p class="lead">${esc(c.catch)}</p>
+<section class="s-hero">
+  <span class="label">${esc(c.tag)}</span>
+  <p class="eyebrow">${esc(c.title)}</p>
+  <h1 class="display xl">${rich(c.headline)}</h1>
+  ${rule}
+  <p class="lead">${rich(c.sub)}</p>
+  <a class="btn" href="#apply">講座の内容と申し込み</a>
 </section>
-<section class="card">
-  <h2>講座の内容</h2>
-  <ul class="check">${c.points.map((p) => `<li>${esc(p)}</li>`).join('')}</ul>
-  <h3>カリキュラム</h3>
-  <ol class="curriculum">${config.lessons.map((l) => `<li><span>${esc(l.chapter)}</span>${esc(l.title)}</li>`).join('')}</ol>
+
+<section class="s-block">
+  <h2 class="display-2">${rich(c.problemTitle)}</h2>
+  ${rule}
+  <p>${rich(c.problemLead)}</p>
+  <ul class="checks">${c.problems.map((p) => `<li>${esc(p)}</li>`).join('')}</ul>
 </section>
-<section class="card cta">
-  <p class="price">受講料 <b>${esc(c.price)}</b></p>
+
+<section class="s-block">
+  <h2 class="display-2">${rich(c.insightTitle)}</h2>
+  ${rule}
+  <p>${rich(c.insightBody)}</p>
+  <p class="callout">${rich(c.callout)}</p>
+</section>
+
+<section class="s-block">
+  <h2 class="display-2">${rich(c.flowTitle)}</h2>
+  ${rule}
+  ${flow(-1)}
+  <p>${rich(c.flowBody)}</p>
+</section>
+
+<section class="s-block">
+  <h2 class="display-2">${rich(c.deliverablesTitle)}</h2>
+  ${rule}
+  <ol class="deliverables">${c.deliverables
+    .map((d, i) => `<li><span class="no">${String(i + 1).padStart(2, '0')}</span><strong>${esc(d.title)}</strong><span>${esc(d.desc)}</span></li>`)
+    .join('')}</ol>
+</section>
+
+<section class="s-block">
+  <h2 class="display-2">カリキュラム<small>全${config.lessons.length}講</small></h2>
+  ${rule}
+  ${chapters
+    .map((ch) => `<div class="chapter-block"><h3>${esc(ch.name)}</h3><ol>${ch.items.map((l) => `<li>${esc(l.title)}</li>`).join('')}</ol></div>`)
+    .join('')}
+  <ul class="checks plain">${c.points.map((p) => `<li>${esc(p)}</li>`).join('')}</ul>
+</section>
+
+<section class="card cta" id="apply">
+  <h2 class="display-2">${rich(c.ctaTitle)}</h2>
+  <p class="price">受講料<b>${esc(c.price)}</b></p>
   ${error ? `<p class="error" role="alert">${esc(error)}</p>` : ''}
   ${
     payment
       ? `<a class="btn" href="/course/${esc(lead.token)}/pay">お申し込みはこちら</a>`
-      : `<form method="post" action="/course/${esc(lead.token)}/apply" class="form">
+      : `<form method="post" action="/course/${esc(lead.token)}/apply#apply" class="form">
     <label>お名前<input name="name" required maxlength="60" autocomplete="name" value="${esc(values.name || lead.name || '')}"></label>
     <label>メールアドレス<input name="email" type="email" required autocomplete="email" value="${esc(values.email || lead.email || '')}"></label>
     <label class="inline"><input type="checkbox" name="agree" value="1" required> 利用規約に同意します</label>
