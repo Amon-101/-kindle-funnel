@@ -230,3 +230,33 @@ test('admin can enroll a buyer directly by email', async () => {
     server.close();
   }
 });
+
+test('reader without LINE can get the bonus by email from the LP', async () => {
+  const db = open(':memory:');
+  const server = createApp(db).listen(0);
+  const base = `http://127.0.0.1:${server.address().port}`;
+  let cookie = '';
+  const req = async (path, opts = {}) => {
+    const res = await fetch(base + path, { redirect: 'manual', ...opts, headers: { cookie, ...(opts.headers || {}) } });
+    const set = res.headers.getSetCookie().map((c) => c.split(';')[0]);
+    if (set.length) cookie = set.join('; ');
+    return res;
+  };
+  const form = (o) => ({ method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams(o).toString() });
+  try {
+    let res = await req('/lp?sub=ai-gundan');
+    assert.match(await res.text(), /メールで特典を受け取る/);
+    res = await req('/lp/subscribe', form({ email: 'x' }));
+    assert.equal(res.status, 400);
+    res = await req('/lp/subscribe', form({ name: '読者', email: 'reader@example.com' }));
+    assert.equal(res.status, 303);
+    const lead = db.prepare('SELECT * FROM leads').get();
+    assert.equal(lead.sub, 'ai-gundan');
+    assert.equal(lead.email, 'reader@example.com');
+    assert.equal(res.headers.get('location'), `/b/${lead.token}`);
+    const mail = db.prepare('SELECT * FROM outbox').get();
+    assert.ok(mail.body.includes(`/b/${lead.token}`));
+  } finally {
+    server.close();
+  }
+});

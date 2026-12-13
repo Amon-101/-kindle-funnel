@@ -86,6 +86,19 @@ function createApp(db = open()) {
     html(res, views.lp(lead));
   });
 
+  // LINEを使わない読者向け：LPから直接メール登録 → 特典ページへ
+  app.post('/lp/subscribe', async (req, res) => {
+    let lead = ensureLead(req, res);
+    const email = String(req.body.email || '').trim().toLowerCase();
+    const name = String(req.body.name || '').trim();
+    if (!isEmail(email))
+      return html(res, views.lp(lead, { error: 'メールアドレスを正しく入力してください。', values: { email, name } }), 400);
+    funnel.track(lead.id, 'mail_direct', null, { once: true });
+    lead = await funnel.subscribe(lead, { email, name: name || null });
+    setCookie(res, 'lid', String(lead.id));
+    res.redirect(303, `/b/${lead.token}`);
+  });
+
   app.get('/go/line', (req, res) => {
     const lead = ensureLead(req, res);
     funnel.track(lead.id, 'line_click', null, { once: true });

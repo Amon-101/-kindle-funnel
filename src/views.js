@@ -52,7 +52,7 @@ const lineUrls = (lead) => {
 };
 
 // ① 巻末LP
-function lp(lead) {
+function lp(lead, { error = '', values = {} } = {}) {
   const { send } = lineUrls(lead);
   return layout({
     title: '読者限定特典',
@@ -80,6 +80,17 @@ function lp(lead) {
   <a class="btn line" href="/go/line">${esc(config.lp.ctaLabel)}</a>
   ${send ? `<a class="btn ghost" href="${esc(send)}">合言葉をLINEで送る</a>` : ''}
   <p class="note">友だち追加後に届くメッセージのリンクからも受け取れます。</p>
+</section>
+<section class="card" id="mail">
+  <h2 class="display-2">LINEをお使いでない方は<em>メール</em>で</h2>
+  <p>メールアドレスを登録すると、特典ページのご案内と、本書の続きとなるメール講座をお届けします。</p>
+  ${error ? `<p class="error" role="alert">${esc(error)}</p>` : ''}
+  <form method="post" action="/lp/subscribe#mail" class="form">
+    <label>お名前<input name="name" maxlength="60" autocomplete="name" value="${esc(values.name || '')}"></label>
+    <label>メールアドレス<input name="email" type="email" required autocomplete="email" value="${esc(values.email || '')}"></label>
+    <button class="btn ghost">メールで特典を受け取る</button>
+    <p class="note">いつでもワンクリックで配信停止できます。ご登録の情報は<a href="/privacy" target="_blank">プライバシーポリシー</a>に従って取り扱います。</p>
+  </form>
 </section>`,
   });
 }
