@@ -162,7 +162,7 @@ test('privacy policy and terms pages render with placeholders', async () => {
   const server = createApp(open(':memory:')).listen(0);
   const base = `http://127.0.0.1:${server.address().port}`;
   try {
-    for (const [path, title] of [['/privacy', 'プライバシーポリシー'], ['/terms', '利用規約']]) {
+    for (const [path, title] of [['/privacy', 'プライバシーポリシー'], ['/terms', '利用規約'], ['/tokushoho', '特定商取引法に基づく表記']]) {
       const res = await fetch(base + path);
       assert.equal(res.status, 200);
       const body = await res.text();
@@ -170,7 +170,9 @@ test('privacy policy and terms pages render with placeholders', async () => {
       assert.ok(body.includes('【要記入：事業者名】'));
     }
     const lp = await (await fetch(base + '/lp')).text();
-    assert.ok(lp.includes('href="/privacy"') && lp.includes('href="/terms"'));
+    assert.ok(lp.includes('href="/privacy"') && lp.includes('href="/terms"') && lp.includes('href="/tokushoho"'));
+    const course = await (await fetch(base + '/course')).text();
+    assert.ok(course.includes('お支払い時期') && course.includes('【要記入：支払方法】'));
   } finally {
     server.close();
   }

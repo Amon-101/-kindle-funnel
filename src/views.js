@@ -39,7 +39,7 @@ function layout({ title, body, step = null, wide = false, head = '' }) {
 </head><body>
 <header class="top"><div class="wrap${wide ? ' wide' : ''}"><span class="brand">${esc(config.brand.name)}</span></div></header>
 <main class="wrap${wide ? ' wide' : ''}">${steps(step)}${body}</main>
-<footer class="foot"><div class="wrap${wide ? ' wide' : ''}"><nav class="foot-links"><a href="/privacy">プライバシーポリシー</a><a href="/terms">利用規約</a></nav>© ${esc(config.brand.name)}</div></footer>
+<footer class="foot"><div class="wrap${wide ? ' wide' : ''}"><nav class="foot-links"><a href="/privacy">プライバシーポリシー</a><a href="/terms">利用規約</a><a href="/tokushoho">特定商取引法に基づく表記</a></nav>© ${esc(config.brand.name)}</div></footer>
 </body></html>`;
 }
 
@@ -227,6 +227,7 @@ function course(lead, { error = '', values = {} } = {}) {
   <h2 class="display-2">${rich(c.ctaTitle)}</h2>
   <p class="price">受講料<b>${esc(c.price)}</b></p>
   ${error ? `<p class="error" role="alert">${esc(error)}</p>` : ''}
+  ${require('./legal').orderSummary()}
   ${
     payment
       ? `<a class="btn" href="/course/${esc(lead.token)}/pay">お申し込みはこちら</a>`

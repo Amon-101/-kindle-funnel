@@ -175,7 +175,7 @@ select { font: inherit; padding: 10px; border: 1px solid #bdbdbd; border-radius:
 @media (max-width: 720px) { .test-mail { grid-template-columns: 1fr; } }
 
 /* フッターのリンク */
-.foot-links { display: flex; gap: 18px; margin-bottom: 6px; }
+.foot-links { display: flex; flex-wrap: wrap; gap: 4px 18px; margin-bottom: 6px; }
 .foot-links a { color: var(--muted); }
 /* 規約ページ */
 .legal { max-width: 680px; }
@@ -186,3 +186,8 @@ select { font: inherit; padding: 10px; border: 1px solid #bdbdbd; border-radius:
 .info dt { font-weight: 700; }
 .info dd { margin: 0; }
 mark.todo { background: var(--red-soft); color: var(--red); font-weight: 700; padding: 0 4px; }
+table.law { border-top: 2px solid var(--ink); font-size: 15px; }
+table.law th { width: 11em; color: var(--ink); font-weight: 700; background: var(--soft); vertical-align: top; }
+table.law th, table.law td { padding: 12px 10px; }
+@media (max-width: 560px) { table.law th, table.law td { display: block; width: auto; } table.law th { border-bottom: 0; padding-bottom: 4px; } }
+.info.summary { font-size: 14px; margin: 14px 0 4px; }

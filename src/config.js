@@ -175,12 +175,23 @@ config.operator = {
   representative: env.OPERATOR_REP || '', // 代表者名
   address: env.OPERATOR_ADDRESS || '',    // 所在地
   email: env.CONTACT_EMAIL || '',         // お問い合わせ先メールアドレス
+  phone: env.OPERATOR_PHONE || '',        // 電話番号（「請求があれば遅滞なく開示します」とすることも可）
 };
 config.legal = {
   updated: env.LEGAL_DATE || '',          // 制定日（例：2026年12月20日）
   court: env.LEGAL_COURT || '',           // 合意管轄の裁判所（例：東京地方裁判所）
   // 返金・キャンセルの条件（例：「お申し込み後の返金には応じておりません」「8日以内であれば全額返金します」など）
   refundPolicy: env.REFUND_POLICY || '',
+  // 以下は特定商取引法に基づく表記で使用
+  paymentMethods: env.PAYMENT_METHODS || '',  // 支払方法（例：クレジットカード決済、銀行振込）
+  paymentTiming: env.PAYMENT_TIMING || '',    // 支払時期（例：クレジットカードはお申し込み時、銀行振込はお申し込みから7日以内）
+  deliveryTiming:
+    env.DELIVERY_TIMING ||
+    'お申し込み（お支払い）の確認後、ただちに会員サイトのログイン用リンクをメールでお送りし、その時点から受講いただけます。',
+  extraFees: env.EXTRA_FEES || 'インターネット接続にかかる通信料は、お客様のご負担となります。',
+  environment:
+    env.OPERATING_ENV ||
+    'パソコン・スマートフォン・タブレットの最新のブラウザ（Google Chrome、Safari、Microsoft Edge）。動画の視聴には安定したインターネット接続が必要です。',
 };
 
 module.exports = config;

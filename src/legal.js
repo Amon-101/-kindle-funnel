@@ -144,4 +144,43 @@ ${operatorBlock()}
 <p class="muted">制定日：${fill(config.legal.updated, '制定日')}</p>`;
 }
 
-module.exports = { privacy, terms };
+// 特定商取引法に基づく表記（通信販売・デジタルコンテンツ／役務）
+function tokushoho() {
+  const o = config.operator;
+  const l = config.legal;
+  const row = (k, v) => `<tr><th scope="row">${k}</th><td>${v}</td></tr>`;
+  return `
+<table class="law">
+<tbody>
+${row('販売事業者', fill(o.name, '事業者名'))}
+${row('運営統括責任者', fill(o.representative, '代表者名'))}
+${row('所在地', fill(o.address, '所在地'))}
+${row('電話番号', fill(o.phone, '電話番号'))}
+${row('メールアドレス', fill(o.email, '連絡先メールアドレス'))}
+${row('販売価格', `${esc(config.course.title)}：${esc(config.course.price)}<br><span class="muted">講座のご案内ページに表示する価格です。</span>`)}
+${row('商品代金以外の必要料金', esc(l.extraFees))}
+${row('お支払い方法', fill(l.paymentMethods, '支払方法'))}
+${row('お支払い時期', fill(l.paymentTiming, '支払時期'))}
+${row('提供時期', esc(l.deliveryTiming))}
+${row('返品・キャンセル', fill(l.refundPolicy, '返金・キャンセルの条件'))}
+${row('動作環境', esc(l.environment))}
+</tbody>
+</table>
+<p class="muted">お問い合わせは、上記のメールアドレスまでご連絡ください。</p>`;
+}
+
+// 申込ボタン直前に表示する要約（特定商取引法の最終確認画面の表示事項）
+function orderSummary() {
+  const l = config.legal;
+  return `<dl class="info summary">
+  <dt>講座</dt><dd>${esc(config.course.title)}</dd>
+  <dt>受講料</dt><dd>${esc(config.course.price)}</dd>
+  <dt>お支払い方法</dt><dd>${fill(l.paymentMethods, '支払方法')}</dd>
+  <dt>お支払い時期</dt><dd>${fill(l.paymentTiming, '支払時期')}</dd>
+  <dt>提供時期</dt><dd>${esc(l.deliveryTiming)}</dd>
+  <dt>キャンセル</dt><dd>${fill(l.refundPolicy, '返金・キャンセルの条件')}</dd>
+</dl>
+<p class="note">詳しくは<a href="/tokushoho" target="_blank">特定商取引法に基づく表記</a>をご覧ください。</p>`;
+}
+
+module.exports = { privacy, terms, tokushoho, orderSummary };

@@ -319,6 +319,7 @@ function createApp(db = open()) {
   const legal = require('./legal');
   app.get('/privacy', (req, res) => html(res, views.legalPage('プライバシーポリシー', legal.privacy())));
   app.get('/terms', (req, res) => html(res, views.legalPage('利用規約', legal.terms())));
+  app.get('/tokushoho', (req, res) => html(res, views.legalPage('特定商取引法に基づく表記', legal.tokushoho())));
 
   // 特典ファイル未配置時の案内
   app.get('/files/:name', (req, res) =>
