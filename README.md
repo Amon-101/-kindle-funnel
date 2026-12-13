@@ -59,3 +59,14 @@ npm test
 ## 構成
 - Node.js 22.5以上、Express、SQLite（Node組み込みの `node:sqlite`。`data/funnel.db` に保存）
 - `src/funnel.js` 導線の処理 ／ `src/line.js` LINE連携 ／ `src/views.js` 画面 ／ `src/server.js` ルーティング
+
+## 公開（Render）
+`render.yaml` に Render 用の設定があります。
+
+1. Render にGitHubアカウントでサインアップし、このリポジトリへのアクセスを許可します。
+2. 「New → Blueprint」でこのリポジトリを選び、「Apply」を押します（有料の Starter プランとディスク1GBが作成されます）。
+3. サービスの「Environment」で「Add from .env」を使い、`.env` の内容を貼り付けます。`BASE_URL` は公開するアドレスに、`APP_SECRET` は貼り付けない（自動生成のものを使う）ようにします。
+4. 「Settings → Custom Domains」で独自ドメインを追加し、表示された CNAME をドメインのDNSに設定します。
+5. `BASE_URL` を独自ドメインに変更し、LINE Developers の Webhook URL を `https://独自ドメイン/line/webhook` に変更します。
+
+データは `/var/data/funnel.db` に保存されます。

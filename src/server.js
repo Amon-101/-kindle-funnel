@@ -67,6 +67,11 @@ function createApp(db = open()) {
   const notFound = (res) => html(res, views.message('ページが見つかりません', 'URLをご確認ください。'), 404);
 
   // ① Kindle本の巻末 → LP
+  // サーバーの死活監視用（Render のヘルスチェック）
+  app.get('/healthz', (req, res) => {
+    db.prepare('SELECT 1').get();
+    res.type('text').send('ok');
+  });
   app.get('/', (req, res) => res.redirect(`/lp${req.originalUrl.slice(1)}`));
   app.get('/lp', (req, res) => {
     let lead = cookieLead(req);

@@ -1,0 +1,24 @@
+# Render（https://render.com）で公開するための設定
+# Render の「New → Blueprint」でこのリポジトリを選ぶと、この内容でサーバーが作られます。
+# 秘密の値（LINEのキー、SMTP、パスワードなど）はここには書かず、Render の Environment 画面で設定します。
+services:
+  - type: web
+    name: kindle-funnel
+    runtime: node
+    region: singapore        # 日本から最も近いリージョン
+    plan: starter            # 無料プランは一定時間でスリープし、ディスクも使えないため有料プラン
+    buildCommand: npm ci
+    startCommand: npm start
+    healthCheckPath: /healthz
+    autoDeploy: true         # GitHub の main ブランチが更新されると自動で反映
+    disk:
+      name: data
+      mountPath: /var/data   # リード・会員などのデータを保存する場所
+      sizeGB: 1
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: DB_PATH
+        value: /var/data/funnel.db
+      - key: APP_SECRET
+        generateValue: true  # Cookie署名用の秘密鍵を自動生成
