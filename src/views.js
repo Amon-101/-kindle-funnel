@@ -39,7 +39,7 @@ function layout({ title, body, step = null, wide = false, head = '' }) {
 </head><body>
 <header class="top"><div class="wrap${wide ? ' wide' : ''}"><span class="brand">${esc(config.brand.name)}</span></div></header>
 <main class="wrap${wide ? ' wide' : ''}">${steps(step)}${body}</main>
-<footer class="foot"><div class="wrap${wide ? ' wide' : ''}">© ${esc(config.brand.name)}</div></footer>
+<footer class="foot"><div class="wrap${wide ? ' wide' : ''}"><nav class="foot-links"><a href="/privacy">プライバシーポリシー</a><a href="/terms">利用規約</a></nav>© ${esc(config.brand.name)}</div></footer>
 </body></html>`;
 }
 
@@ -145,7 +145,7 @@ ${
     <label>お名前<input name="name" maxlength="60" autocomplete="name" value="${esc(values.name || lead.name || lead.line_name || '')}"></label>
     <label>メールアドレス<input name="email" type="email" required autocomplete="email" value="${esc(values.email || '')}"></label>
     <button class="btn">無料で登録する</button>
-    <p class="note">いつでもワンクリックで配信停止できます。</p>
+    <p class="note">いつでもワンクリックで配信停止できます。ご登録の情報は<a href="/privacy" target="_blank">プライバシーポリシー</a>に従って取り扱います。</p>
   </form>
 </section>`
 }`,
@@ -233,7 +233,7 @@ function course(lead, { error = '', values = {} } = {}) {
       : `<form method="post" action="/course/${esc(lead.token)}/apply#apply" class="form">
     <label>お名前<input name="name" required maxlength="60" autocomplete="name" value="${esc(values.name || lead.name || '')}"></label>
     <label>メールアドレス<input name="email" type="email" required autocomplete="email" value="${esc(values.email || lead.email || '')}"></label>
-    <label class="inline"><input type="checkbox" name="agree" value="1" required> 利用規約に同意します</label>
+    <label class="inline"><input type="checkbox" name="agree" value="1" required> <span><a href="/terms" target="_blank">利用規約</a>と<a href="/privacy" target="_blank">プライバシーポリシー</a>に同意します</span></label>
     <button class="btn">講座に申し込む</button>
   </form>`
   }
@@ -301,6 +301,13 @@ ${l.video ? `<div class="video"><iframe src="${esc(l.video)}" title="${esc(l.tit
   });
 }
 
+function legalPage(title, html) {
+  return layout({
+    title,
+    body: `<article class="legal"><h1 class="display-2">${esc(title)}</h1>${rule}${html}</article>`,
+  });
+}
+
 function message(title, text, link = '') {
   return layout({ title, body: `<section class="card narrow"><h1>${esc(title)}</h1><p>${esc(text)}</p>${link}</section>` });
 }
@@ -365,4 +372,4 @@ ${outbox.map((m) => `<details><summary>${mailStatus(m.status)} ${esc(m.created_a
   });
 }
 
-module.exports = { layout, lp, lineDemo, bonus, subscribed, course, enrolled, memberLogin, memberHome, lesson, message, admin };
+module.exports = { legalPage, layout, lp, lineDemo, bonus, subscribed, course, enrolled, memberLogin, memberHome, lesson, message, admin };

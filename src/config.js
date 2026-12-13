@@ -169,4 +169,18 @@ config.lessons = [
   { id: 'l11', chapter: '第5章 改善', title: '数字を見て、つなぎ目を直す', video: '', body: 'レッスン本文をここに記載します。' },
 ];
 
+// 運営者情報（プライバシーポリシー・利用規約に表示）。未設定の項目は【要記入】と表示されます
+config.operator = {
+  name: env.OPERATOR_NAME || '',          // 事業者名（屋号または法人名）
+  representative: env.OPERATOR_REP || '', // 代表者名
+  address: env.OPERATOR_ADDRESS || '',    // 所在地
+  email: env.CONTACT_EMAIL || '',         // お問い合わせ先メールアドレス
+};
+config.legal = {
+  updated: env.LEGAL_DATE || '',          // 制定日（例：2026年12月20日）
+  court: env.LEGAL_COURT || '',           // 合意管轄の裁判所（例：東京地方裁判所）
+  // 返金・キャンセルの条件（例：「お申し込み後の返金には応じておりません」「8日以内であれば全額返金します」など）
+  refundPolicy: env.REFUND_POLICY || '',
+};
+
 module.exports = config;

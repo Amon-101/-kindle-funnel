@@ -173,3 +173,16 @@ code { background: var(--soft); padding: 0 4px; }
 .test-mail .btn { margin: 0 0 4px; }
 select { font: inherit; padding: 10px; border: 1px solid #bdbdbd; border-radius: 4px; background: #fff; width: 100%; }
 @media (max-width: 720px) { .test-mail { grid-template-columns: 1fr; } }
+
+/* フッターのリンク */
+.foot-links { display: flex; gap: 18px; margin-bottom: 6px; }
+.foot-links a { color: var(--muted); }
+/* 規約ページ */
+.legal { max-width: 680px; }
+.legal h2 { font-family: var(--serif); font-size: 1.12rem; margin: 2em 0 .5em; padding-left: 10px; border-left: 4px solid var(--red); }
+.legal ul, .legal ol { padding-left: 1.4em; }
+.legal li { margin: .2em 0; }
+.info { display: grid; grid-template-columns: 8em 1fr; gap: 6px 12px; border-top: 1px solid var(--line); padding-top: 12px; }
+.info dt { font-weight: 700; }
+.info dd { margin: 0; }
+mark.todo { background: var(--red-soft); color: var(--red); font-weight: 700; padding: 0 4px; }

@@ -315,6 +315,11 @@ function createApp(db = open()) {
     res.redirect(303, '/admin');
   });
 
+  // プライバシーポリシー・利用規約
+  const legal = require('./legal');
+  app.get('/privacy', (req, res) => html(res, views.legalPage('プライバシーポリシー', legal.privacy())));
+  app.get('/terms', (req, res) => html(res, views.legalPage('利用規約', legal.terms())));
+
   // 特典ファイル未配置時の案内
   app.get('/files/:name', (req, res) =>
     html(res, views.message('特典ファイル未配置', `public/files/${req.params.name} に特典ファイルを配置してください。`), 404)

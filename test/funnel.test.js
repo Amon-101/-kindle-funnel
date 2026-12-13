@@ -157,3 +157,21 @@ test('admin test mail sends rendered step emails without touching the queue', as
     server.close();
   }
 });
+
+test('privacy policy and terms pages render with placeholders', async () => {
+  const server = createApp(open(':memory:')).listen(0);
+  const base = `http://127.0.0.1:${server.address().port}`;
+  try {
+    for (const [path, title] of [['/privacy', 'プライバシーポリシー'], ['/terms', '利用規約']]) {
+      const res = await fetch(base + path);
+      assert.equal(res.status, 200);
+      const body = await res.text();
+      assert.ok(body.includes(`<h1 class="display-2">${title}</h1>`));
+      assert.ok(body.includes('【要記入：事業者名】'));
+    }
+    const lp = await (await fetch(base + '/lp')).text();
+    assert.ok(lp.includes('href="/privacy"') && lp.includes('href="/terms"'));
+  } finally {
+    server.close();
+  }
+});
