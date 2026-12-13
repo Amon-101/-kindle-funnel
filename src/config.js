@@ -27,6 +27,9 @@ const config = {
   sequenceUnitMinutes: Number(env.SEQUENCE_UNIT_MINUTES || 1440),
   // 講座の申込先（決済ページなど）。空なら申込フォームで即時に会員登録
   coursePaymentUrl: env.COURSE_PAYMENT_URL || '',
+  // 申込ボタンの文言と、ボタンの下に出す補足（決済ページを使う場合）
+  coursePaymentLabel: env.COURSE_PAYMENT_LABEL || 'お申し込みはこちら',
+  coursePaymentNote: env.COURSE_PAYMENT_NOTE || '',
 };
 
 config.brand = {

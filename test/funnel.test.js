@@ -177,3 +177,31 @@ test('privacy policy and terms pages render with placeholders', async () => {
     server.close();
   }
 });
+
+test('invite link enrolls an external buyer once', async () => {
+  const db = open(':memory:');
+  const app = createApp(db);
+  const server = app.listen(0);
+  const base = `http://127.0.0.1:${server.address().port}`;
+  const auth = { authorization: 'Basic ' + Buffer.from('admin:admin').toString('base64') };
+  const form = (o) => ({ method: 'POST', redirect: 'manual', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams(o).toString() });
+  try {
+    let res = await fetch(base + '/admin/invites', { ...form({ note: 'ココナラ テスト様' }), headers: { ...form({}).headers, ...auth } });
+    assert.equal(res.status, 303);
+    const inv = db.prepare('SELECT * FROM invites').get();
+    assert.equal(inv.note, 'ココナラ テスト様');
+    res = await fetch(`${base}/join/${inv.token}`);
+    assert.match(await res.text(), /登録して会員サイトへ/);
+    res = await fetch(`${base}/join/${inv.token}`, form({ name: '購入者', email: 'Buyer@Example.com', agree: '1' }));
+    assert.match(await res.text(), /お申し込みありがとうございます/);
+    assert.equal(db.prepare('SELECT email FROM members').get().email, 'buyer@example.com');
+    assert.ok(db.prepare("SELECT 1 FROM outbox WHERE to_addr = 'buyer@example.com' AND body LIKE '%/members/auth/%'").get());
+    res = await fetch(`${base}/join/${inv.token}`, form({ name: '別人', email: 'other@example.com', agree: '1' }));
+    assert.equal(res.status, 410);
+    assert.equal(db.prepare('SELECT COUNT(*) AS n FROM members').get().n, 1);
+    res = await fetch(`${base}/admin`, { headers: auth });
+    assert.match(await res.text(), /登録済.*購入者/);
+  } finally {
+    server.close();
+  }
+});

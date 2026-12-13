@@ -57,6 +57,13 @@ function open(dbPath = config.dbPath) {
       expires_at TEXT NOT NULL,
       used INTEGER DEFAULT 0
     );
+    CREATE TABLE IF NOT EXISTS invites (
+      token TEXT PRIMARY KEY,            -- 受講登録リンク（1回限り）
+      note TEXT,                         -- メモ（ココナラの購入者名・取引番号など）
+      member_id INTEGER,
+      created_at TEXT DEFAULT (datetime('now')),
+      used_at TEXT
+    );
     CREATE TABLE IF NOT EXISTS progress (
       member_id INTEGER NOT NULL,
       lesson_id TEXT NOT NULL,

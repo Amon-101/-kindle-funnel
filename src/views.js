@@ -230,7 +230,9 @@ function course(lead, { error = '', values = {} } = {}) {
   ${require('./legal').orderSummary()}
   ${
     payment
-      ? `<a class="btn" href="/course/${esc(lead.token)}/pay">お申し込みはこちら</a>`
+      ? `<a class="btn" href="/course/${esc(lead.token)}/pay">${esc(config.coursePaymentLabel)}</a>${
+          config.coursePaymentNote ? `<p class="note">${esc(config.coursePaymentNote)}</p>` : ''
+        }`
       : `<form method="post" action="/course/${esc(lead.token)}/apply#apply" class="form">
     <label>お名前<input name="name" required maxlength="60" autocomplete="name" value="${esc(values.name || lead.name || '')}"></label>
     <label>メールアドレス<input name="email" type="email" required autocomplete="email" value="${esc(values.email || lead.email || '')}"></label>
@@ -239,6 +241,23 @@ function course(lead, { error = '', values = {} } = {}) {
   </form>`
   }
 </section>`,
+  });
+}
+
+// 受講登録（外部決済の購入者が、発行されたリンクから登録する）
+function join(token, { error = '', values = {} } = {}) {
+  return layout({
+    title: '受講登録',
+    body: `<section class="card narrow"><span class="label">受講登録</span>
+<h1 class="display-2">${esc(config.course.title)}へようこそ</h1>
+<p>ご購入ありがとうございます。お名前とメールアドレスを登録すると、会員サイトのログイン用リンクをメールでお送りします。</p>
+${error ? `<p class="error" role="alert">${esc(error)}</p>` : ''}
+<form method="post" action="/join/${esc(token)}" class="form">
+  <label>お名前<input name="name" required maxlength="60" autocomplete="name" value="${esc(values.name || '')}"></label>
+  <label>メールアドレス<input name="email" type="email" required autocomplete="email" value="${esc(values.email || '')}"></label>
+  <label class="inline"><input type="checkbox" name="agree" value="1" required> <span><a href="/terms" target="_blank">利用規約</a>と<a href="/privacy" target="_blank">プライバシーポリシー</a>に同意します</span></label>
+  <button class="btn">登録して会員サイトへ</button>
+</form></section>`,
   });
 }
 
@@ -319,7 +338,7 @@ const pct = (v) => (v == null ? '—' : `${(v * 100).toFixed(1)}%`);
 const mailStatus = (s) =>
   s === 'sent' ? '<span class="tag ok">送信済</span>' : s === 'dev' ? '<span class="tag">記録のみ</span>' : s && s.startsWith('error') ? '<span class="tag err">失敗</span>' : '<span class="tag">送信中</span>';
 
-function admin({ stats, sources, leads, outbox, queue, sub, status, test = {} }) {
+function admin({ stats, sources, leads, outbox, queue, sub, status, test = {}, invites = [], inviteNew = false }) {
   const max = Math.max(1, ...stats.map((s) => s.count));
   return layout({
     title: '管理画面',
@@ -365,6 +384,17 @@ ${test.result === 'error' ? '<p class="error" role="alert">送信に失敗しま
     .join('')}</select></label>
   <button class="btn small">テスト送信</button>
 </form></section>
+<section class="card" id="invites"><h2>受講登録リンク（ココナラなど外部決済の購入者向け）</h2>
+<p class="muted">購入を確認したら、ここでリンクを発行し、ココナラの納品メッセージなどで購入者に送ってください。リンクは1回だけ使えます。購入者がお名前とメールアドレスを入力すると会員登録され、ログイン用リンクがメールで届きます。</p>
+<form method="post" action="/admin/invites" class="row invite-form"><label class="grow">メモ（購入者名・取引番号など）<input name="note" maxlength="120" placeholder="例：ココナラ 〇〇様 2026/12/20"></label><button class="btn small">リンクを発行</button></form>
+${inviteNew ? '<p class="ok-text" role="status">リンクを発行しました。下の一覧の一番上のURLをコピーして送ってください。</p>' : ''}
+<div class="scroll"><table><thead><tr><th>発行日時(UTC)</th><th>メモ</th><th>リンク</th><th>状態</th></tr></thead><tbody>
+${invites
+  .map(
+    (i) => `<tr><td>${esc(i.created_at)}</td><td>${esc(i.note || '')}</td><td>${i.used_at ? '<span class="muted">—</span>' : `<input class="copy" readonly value="${esc(config.baseUrl)}/join/${esc(i.token)}" onclick="this.select()" aria-label="受講登録リンク">`}</td><td>${i.used_at ? `<span class="tag ok">登録済</span> ${esc(i.name || '')} ${esc(i.email || '')}` : '<span class="tag">未使用</span>'}</td></tr>`
+  )
+  .join('') || '<tr><td colspan="4" class="muted">まだありません</td></tr>'}
+</tbody></table></div></section>
 <section class="card"><h2>送信メール（最新20件）</h2><p class="muted">時刻はUTC（日本時間 −9時間）。行をクリックすると本文とエラー内容を表示します。</p>
 ${outbox.map((m) => `<details><summary>${mailStatus(m.status)} ${esc(m.created_at)} → ${esc(m.to_addr)}：${esc(m.subject)}</summary>${m.status && m.status.startsWith('error') ? `<p class="error">${esc(m.status)}</p>` : ''}<pre>${esc(m.body)}</pre></details>`).join('') || '<p class="muted">まだありません</p>'}
 </section>
@@ -373,4 +403,4 @@ ${outbox.map((m) => `<details><summary>${mailStatus(m.status)} ${esc(m.created_a
   });
 }
 
-module.exports = { legalPage, layout, lp, lineDemo, bonus, subscribed, course, enrolled, memberLogin, memberHome, lesson, message, admin };
+module.exports = { join, legalPage, layout, lp, lineDemo, bonus, subscribed, course, enrolled, memberLogin, memberHome, lesson, message, admin };

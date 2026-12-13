@@ -204,6 +204,28 @@ function createFunnel(db) {
     return member;
   }
 
+  // 外部決済（ココナラなど）の購入者向け：1回限りの受講登録リンク
+  function createInvite(note) {
+    const token = randomToken(18);
+    db.prepare('INSERT INTO invites (token, note) VALUES (?, ?)').run(token, clip(note, 120));
+    return `${config.baseUrl}/join/${token}`;
+  }
+  const inviteByToken = (t) => db.prepare('SELECT * FROM invites WHERE token = ?').get(String(t));
+  async function redeemInvite(token, { email, name }) {
+    // 先に使用済みにして、同じリンクの二重利用を防ぐ
+    const claimed = db.prepare("UPDATE invites SET used_at = datetime('now') WHERE token = ? AND used_at IS NULL").run(String(token));
+    if (!claimed.changes) return null;
+    try {
+      const lead = db.prepare('SELECT * FROM leads WHERE email = ? AND merged_into IS NULL ORDER BY id DESC LIMIT 1').get(email) || null;
+      const member = await enroll({ lead, email, name });
+      db.prepare('UPDATE invites SET member_id = ? WHERE token = ?').run(member.id, String(token));
+      return member;
+    } catch (e) {
+      db.prepare('UPDATE invites SET used_at = NULL WHERE token = ?').run(String(token));
+      throw e;
+    }
+  }
+
   async function sendLoginLink(member, welcome = false) {
     const token = randomToken(24);
     db.prepare('INSERT INTO login_tokens (token, member_id, expires_at) VALUES (?, ?, ?)').run(
@@ -275,6 +297,9 @@ ${link}
     unsubscribe,
     enroll,
     sendLoginLink,
+    createInvite,
+    inviteByToken,
+    redeemInvite,
     consumeLoginToken,
     stats,
     sources,

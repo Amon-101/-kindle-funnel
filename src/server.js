@@ -164,8 +164,11 @@ function createApp(db = open()) {
     if (!config.coursePaymentUrl) return res.redirect(`/course/${lead.token}`);
     funnel.track(lead.id, 'checkout_click', null, { once: true });
     const u = new URL(config.coursePaymentUrl);
-    u.searchParams.set('client_reference_id', lead.token);
-    if (lead.email) u.searchParams.set('prefilled_email', lead.email);
+    // Stripe の Payment Link のときだけ、購入者を照合するための値を付ける（ココナラなどには付けない）
+    if (/(^|\.)stripe\.com$/.test(u.hostname)) {
+      u.searchParams.set('client_reference_id', lead.token);
+      if (lead.email) u.searchParams.set('prefilled_email', lead.email);
+    }
     res.redirect(u.toString());
   });
   app.post('/course/:token/apply', async (req, res) => {
@@ -179,6 +182,30 @@ function createApp(db = open()) {
     if (!isEmail(email)) return html(res, views.course(lead, { error: 'メールアドレスを正しく入力してください。', values }), 400);
     if (!req.body.agree) return html(res, views.course(lead, { error: '利用規約への同意が必要です。', values }), 400);
     const member = await funnel.enroll({ lead, email, name });
+    html(res, views.enrolled(member));
+  });
+
+  // 受講登録リンク（ココナラなど外部決済の購入者向け）
+  const inviteParam = (req, res) => {
+    const inv = funnel.inviteByToken(req.params.token);
+    if (!inv) notFound(res);
+    else if (inv.used_at)
+      html(res, views.message('このリンクは使用済みです', 'すでに受講登録が完了しています。会員サイトのログインページから、ご登録のメールアドレスでログインしてください。', '<a class="btn" href="/members/login">会員サイトへ</a>'), 410);
+    else return inv;
+  };
+  app.get('/join/:token', (req, res) => {
+    if (inviteParam(req, res)) html(res, views.join(req.params.token));
+  });
+  app.post('/join/:token', async (req, res) => {
+    if (!inviteParam(req, res)) return;
+    const email = String(req.body.email || '').trim().toLowerCase();
+    const name = String(req.body.name || '').trim();
+    const values = { email, name };
+    if (!name) return html(res, views.join(req.params.token, { error: 'お名前を入力してください。', values }), 400);
+    if (!isEmail(email)) return html(res, views.join(req.params.token, { error: 'メールアドレスを正しく入力してください。', values }), 400);
+    if (!req.body.agree) return html(res, views.join(req.params.token, { error: '利用規約への同意が必要です。', values }), 400);
+    const member = await funnel.redeemInvite(req.params.token, { email, name });
+    if (!member) return inviteParam(req, res);
     html(res, views.enrolled(member));
   });
 
@@ -274,6 +301,10 @@ function createApp(db = open()) {
         queue,
         sub,
         test: { result: String(req.query.test || ''), n: Number(req.query.n) || 0 },
+        invites: db
+          .prepare('SELECT i.*, m.email, m.name FROM invites i LEFT JOIN members m ON m.id = i.member_id ORDER BY i.created_at DESC, i.rowid DESC LIMIT 20')
+          .all(),
+        inviteNew: req.query.invite === 'new',
         status: { line: line.isLive(), mail: mailer.isLive() },
       })
     );
@@ -294,6 +325,10 @@ function createApp(db = open()) {
     const origin = req.get('origin');
     if (origin && new URL(origin).host !== req.get('host')) return res.status(403).send('Forbidden');
     next();
+  });
+  app.post('/admin/invites', adminAuth, (req, res) => {
+    funnel.createInvite(String(req.body.note || '').trim());
+    res.redirect(303, '/admin?invite=new#invites');
   });
   app.post('/admin/test-mail', adminAuth, async (req, res) => {
     const to = String(req.body.to || '').trim();
